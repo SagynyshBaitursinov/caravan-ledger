@@ -21,9 +21,9 @@ import java.util.Optional;
 
 import static dev.baitursinov.caravan.ledger.common.value.Direction.CREDIT;
 import static dev.baitursinov.caravan.ledger.common.value.Direction.DEBIT;
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.ABORTED;
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.COMPLETED;
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.STARTED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.ABORTED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.COMPLETED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.STARTED;
 
 @EntityName(Transaction.ENTITY_NAME)
 @EventApplier(TransactionEventApplier.class)

@@ -9,7 +9,7 @@ import dev.baitursinov.caravan.event.consumer.handler.EventHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.ABORTED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.ABORTED;
 
 @Component
 @RequiredArgsConstructor

@@ -8,7 +8,7 @@ import dev.baitursinov.caravan.event.EventType;
 import dev.baitursinov.caravan.event.consumer.handler.EventHandler;
 import org.springframework.stereotype.Component;
 
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.STARTED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.STARTED;
 
 @Component
 public class TransactionStartedHandler implements EventHandler<TransactionDefinition> {

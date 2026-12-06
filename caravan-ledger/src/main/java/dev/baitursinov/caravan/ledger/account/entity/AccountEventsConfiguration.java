@@ -1,7 +1,6 @@
-package dev.baitursinov.caravan.ledger.account.config;
+package dev.baitursinov.caravan.ledger.account.entity;
 
 import dev.baitursinov.caravan.event.EntityEventsRegistration;
-import dev.baitursinov.caravan.ledger.account.entity.Account;
 import dev.baitursinov.caravan.ledger.account.value.AccountOpeningDetails;
 import dev.baitursinov.caravan.ledger.account.value.ReservationDetails;
 import dev.baitursinov.caravan.ledger.account.value.ReservationRejected;
@@ -15,11 +14,11 @@ import java.util.Map;
 @Configuration
 public class AccountEventsConfiguration {
 
-  public static final String OPENED = "opened";
-  public static final String BALANCE_RESERVED = "balance-reserved";
-  public static final String RESERVATION_REJECTED = "reservation-rejected";
-  public static final String TRANSACTION_SETTLED = "transaction-settled";
-  public static final String TRANSACTION_ROLLED_BACK = "transaction-rolled-back";
+  static final String OPENED = "opened";
+  static final String BALANCE_RESERVED = "balance-reserved";
+  static final String RESERVATION_REJECTED = "reservation-rejected";
+  static final String TRANSACTION_SETTLED = "transaction-settled";
+  static final String TRANSACTION_ROLLED_BACK = "transaction-rolled-back";
 
   @Bean
   public EntityEventsRegistration accountEventsRegistration() {

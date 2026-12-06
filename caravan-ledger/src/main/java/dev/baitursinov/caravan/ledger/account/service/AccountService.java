@@ -39,9 +39,6 @@ public class AccountService {
   @RetryOnConcurrentModification
   public void settle(AccountId accountId, Transaction transaction) {
     var account = get(accountId);
-    if (account.hasSettledTransaction(transaction.id())) {
-      return;
-    }
     account.settle(transaction);
     accountRepository.save(account);
   }
@@ -49,9 +46,6 @@ public class AccountService {
   @RetryOnConcurrentModification
   public void rollback(AccountId accountId, Transaction transaction) {
     var account = get(accountId);
-    if (account.hasRolledBackTransaction(transaction.id())) {
-      return;
-    }
     account.rollback(transaction);
     accountRepository.save(account);
   }

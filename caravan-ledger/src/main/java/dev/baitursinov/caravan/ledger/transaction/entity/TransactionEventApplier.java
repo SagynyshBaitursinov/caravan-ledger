@@ -13,9 +13,9 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.ABORTED;
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.COMPLETED;
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.STARTED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.ABORTED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.COMPLETED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.STARTED;
 
 final class TransactionEventApplier {
 

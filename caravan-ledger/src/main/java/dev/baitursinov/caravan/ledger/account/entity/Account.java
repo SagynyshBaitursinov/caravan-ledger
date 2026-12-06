@@ -24,11 +24,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.BALANCE_RESERVED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.OPENED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.RESERVATION_REJECTED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.TRANSACTION_ROLLED_BACK;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.TRANSACTION_SETTLED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.BALANCE_RESERVED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.OPENED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.RESERVATION_REJECTED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.TRANSACTION_ROLLED_BACK;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.TRANSACTION_SETTLED;
 import static dev.baitursinov.caravan.ledger.common.value.Direction.DEBIT;
 
 @EntityName(Account.ENTITY_NAME)
@@ -190,8 +190,7 @@ public class Account extends EventSourcedEntity {
   private TransactionLeg legFor(Transaction transaction) {
     return transaction.legFor(id)
         .orElseThrow(() -> new IllegalArgumentException(
-            "%s has no leg for %s"
-                .formatted(transaction, this)));
+            "%s has no leg for %s".formatted(transaction, this)));
   }
 
   public AccountId id() {

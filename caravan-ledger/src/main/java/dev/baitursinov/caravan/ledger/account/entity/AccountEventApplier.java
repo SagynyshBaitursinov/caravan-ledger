@@ -9,11 +9,11 @@ import dev.baitursinov.caravan.ledger.account.value.SettlementDetails;
 import dev.baitursinov.caravan.ledger.account.value.TransactionIdHolder;
 import org.joda.money.Money;
 
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.BALANCE_RESERVED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.OPENED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.RESERVATION_REJECTED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.TRANSACTION_ROLLED_BACK;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.TRANSACTION_SETTLED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.BALANCE_RESERVED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.OPENED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.RESERVATION_REJECTED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.TRANSACTION_ROLLED_BACK;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.TRANSACTION_SETTLED;
 
 final class AccountEventApplier {
 

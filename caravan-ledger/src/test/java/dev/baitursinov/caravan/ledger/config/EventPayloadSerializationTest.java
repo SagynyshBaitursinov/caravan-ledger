@@ -1,7 +1,7 @@
 package dev.baitursinov.caravan.ledger.config;
 
 import dev.baitursinov.caravan.event.EntityEventsRegistration;
-import dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration;
+import dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration;
 import dev.baitursinov.caravan.ledger.account.entity.Account;
 import dev.baitursinov.caravan.ledger.account.value.AccountId;
 import dev.baitursinov.caravan.ledger.account.value.AccountOpeningDetails;
@@ -10,7 +10,7 @@ import dev.baitursinov.caravan.ledger.account.value.ReservationRejected;
 import dev.baitursinov.caravan.ledger.account.value.SettlementDetails;
 import dev.baitursinov.caravan.ledger.account.value.TransactionIdHolder;
 import dev.baitursinov.caravan.ledger.config.jackson.JacksonConfiguration;
-import dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration;
+import dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration;
 import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionAbortionDetails;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionCompletionDetails;
@@ -33,16 +33,16 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.BALANCE_RESERVED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.OPENED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.RESERVATION_REJECTED;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.TRANSACTION_ROLLED_BACK;
-import static dev.baitursinov.caravan.ledger.account.config.AccountEventsConfiguration.TRANSACTION_SETTLED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.BALANCE_RESERVED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.OPENED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.RESERVATION_REJECTED;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.TRANSACTION_ROLLED_BACK;
+import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration.TRANSACTION_SETTLED;
 import static dev.baitursinov.caravan.ledger.common.value.Direction.CREDIT;
 import static dev.baitursinov.caravan.ledger.common.value.Direction.DEBIT;
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.ABORTED;
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.COMPLETED;
-import static dev.baitursinov.caravan.ledger.transaction.config.TransactionEventsConfiguration.STARTED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.ABORTED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.COMPLETED;
+import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.STARTED;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EventPayloadSerializationTest {
