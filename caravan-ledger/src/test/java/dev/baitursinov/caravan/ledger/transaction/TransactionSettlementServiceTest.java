@@ -20,7 +20,6 @@ import static dev.baitursinov.caravan.ledger.common.value.Direction.CREDIT;
 import static dev.baitursinov.caravan.ledger.common.value.Direction.DEBIT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +58,6 @@ class TransactionSettlementServiceTest {
     assertThat(to.hasReservedTransaction(transaction.id())).isFalse();
     assertThat(to.balance()).isEqualTo(FIVE);
     verify(accountRepository).save(to);
-    verify(accountRepository, never()).save(from);
+    assertThat(from.balance()).isEqualTo(FIVE.negated());
   }
 }

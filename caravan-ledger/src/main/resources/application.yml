@@ -8,14 +8,11 @@ spring:
 caravan:
   event:
     sourcing:
-      snapshot-store:
-        dynamo-db:
-          table-name: ${app.name}_snapshots
       event-store:
         dynamo-db:
           table-name: ${app.name}_events
-    messaging:
-      queue-name-prefix: ${app.name}
-      subscribed-entities:
-        - account
-        - transaction
+    consuming:
+      sqs:
+        queue-name-prefix: ${app.name}
+        subscribed-entities:
+          - transaction

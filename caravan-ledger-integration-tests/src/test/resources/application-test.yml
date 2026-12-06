@@ -1,5 +1,6 @@
 caravan:
   event:
-    messaging:
-      graceful-shutdown-seconds: 0
-      poll-wait-seconds: 1
+    consuming:
+      sqs:
+        graceful-shutdown-seconds: 0
+        poll-wait-seconds: 1

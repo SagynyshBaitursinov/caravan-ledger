@@ -51,11 +51,11 @@ function deriveTopicArnPrefix(invokedFunctionArn) {
     return `arn:${partition}:sns:${region}:${accountId}:${TOPIC_NAME_PREFIX}_`;
 }
 
-function deriveEntityReference(shardedEntityReference) {
-    const parts = shardedEntityReference.split('#');
+function deriveEntityReference(slicedEntityReference) {
+    const parts = slicedEntityReference.split('#');
 
     if (parts.length !== 3) {
-        throw new Error(`Malformed entityReference: '${shardedEntityReference}'`);
+        throw new Error(`Malformed entityReference: '${slicedEntityReference}'`);
     }
 
     return {
@@ -71,9 +71,14 @@ function constructMessage(newImage, entityReference) {
         timestamp: newImage.timestamp.S
     });
 
+    const payloadKeyValue = newImage.payload
+        ? `,"payload":${newImage.payload.S}`
+        : '';
+
     return envelope.slice(0, -1)
         + `,"sequenceNumber":${newImage.sequenceNumber.N}`
-        + `,"payload":${newImage.payload.S}}`;
+        + payloadKeyValue
+        + '}';
 }
 
 function constructMessageAttributes(newImage, entityReference) {

@@ -1,6 +1,7 @@
 package dev.baitursinov.caravan.ledger.config;
 
 import dev.baitursinov.caravan.event.EntityEventsRegistration;
+import dev.baitursinov.caravan.event.NoPayload;
 import dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfiguration;
 import dev.baitursinov.caravan.ledger.account.entity.Account;
 import dev.baitursinov.caravan.ledger.account.value.AccountId;
@@ -13,7 +14,6 @@ import dev.baitursinov.caravan.ledger.config.jackson.JacksonConfiguration;
 import dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration;
 import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionAbortionDetails;
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionCompletionDetails;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionDefinition;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionLeg;
@@ -41,7 +41,6 @@ import static dev.baitursinov.caravan.ledger.account.entity.AccountEventsConfigu
 import static dev.baitursinov.caravan.ledger.common.value.Direction.CREDIT;
 import static dev.baitursinov.caravan.ledger.common.value.Direction.DEBIT;
 import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.ABORTED;
-import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.COMPLETED;
 import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.STARTED;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -117,10 +116,7 @@ class EventPayloadSerializationTest {
         new Case(Transaction.ENTITY_NAME, ABORTED, "",
             new TransactionAbortionDetails("no funds"),
             """
-                {"reason": "no funds"}"""),
-        new Case(Transaction.ENTITY_NAME, COMPLETED, "",
-            new TransactionCompletionDetails(),
-            "{}"));
+                {"reason": "no funds"}"""));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -142,10 +138,11 @@ class EventPayloadSerializationTest {
   }
 
   @Test
-  void everyRegisteredEventHasCase() {
+  void everyRegisteredEventWithPayloadHasCase() {
     Set<String> registered = REGISTRATIONS.stream()
-        .flatMap(registration -> registration.eventToPayloadClass().keySet().stream()
-            .map(eventName -> registration.entityName() + "/" + eventName))
+        .flatMap(registration -> registration.eventToPayloadClass().entrySet().stream()
+            .filter(event -> event.getValue() != NoPayload.class)
+            .map(event -> registration.entityName() + "/" + event.getKey()))
         .collect(Collectors.toSet());
     Set<String> covered = cases()
         .map(testCase -> testCase.entityName() + "/" + testCase.eventName())

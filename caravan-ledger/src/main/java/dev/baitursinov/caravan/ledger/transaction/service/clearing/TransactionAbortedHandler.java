@@ -20,6 +20,11 @@ public class TransactionAbortedHandler implements EventHandler<TransactionAborti
   private final TransactionClearingService transactionClearingService;
 
   @Override
+  public String group() {
+    return "clearing";
+  }
+
+  @Override
   public boolean isOfInterest(Event<TransactionAbortionDetails> event) {
     return INTERESTED_EVENT_TYPE.equals(event.eventType());
   }

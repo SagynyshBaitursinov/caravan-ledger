@@ -14,11 +14,11 @@ import java.util.Map;
 @Configuration
 public class AccountEventsConfiguration {
 
-  static final String OPENED = "opened";
-  static final String BALANCE_RESERVED = "balance-reserved";
-  static final String RESERVATION_REJECTED = "reservation-rejected";
-  static final String TRANSACTION_SETTLED = "transaction-settled";
-  static final String TRANSACTION_ROLLED_BACK = "transaction-rolled-back";
+  public static final String OPENED = "opened";
+  public static final String BALANCE_RESERVED = "balance-reserved";
+  public static final String RESERVATION_REJECTED = "reservation-rejected";
+  public static final String TRANSACTION_SETTLED = "transaction-settled";
+  public static final String TRANSACTION_ROLLED_BACK = "transaction-rolled-back";
 
   @Bean
   public EntityEventsRegistration accountEventsRegistration() {

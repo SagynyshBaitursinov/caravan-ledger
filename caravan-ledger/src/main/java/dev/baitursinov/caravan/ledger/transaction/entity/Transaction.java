@@ -6,7 +6,6 @@ import dev.baitursinov.caravan.event.sourcing.applying.EventApplier;
 import dev.baitursinov.caravan.ledger.account.value.AccountId;
 import dev.baitursinov.caravan.ledger.common.value.Direction;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionAbortionDetails;
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionCompletionDetails;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionDefinition;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionLeg;
@@ -77,7 +76,7 @@ public class Transaction extends EventSourcedEntity {
       throw new IllegalStateException("%s is already aborted".formatted(this));
     }
 
-    recordEvent(COMPLETED, new TransactionCompletionDetails());
+    recordEvent(COMPLETED);
   }
 
   public TransactionStatus status() {

@@ -22,6 +22,11 @@ public class TransactionStartedHandler implements EventHandler<TransactionDefini
   }
 
   @Override
+  public String group() {
+    return "clearing";
+  }
+
+  @Override
   public boolean isOfInterest(Event<TransactionDefinition> event) {
     return INTERESTED_EVENT_TYPE.equals(event.eventType());
   }

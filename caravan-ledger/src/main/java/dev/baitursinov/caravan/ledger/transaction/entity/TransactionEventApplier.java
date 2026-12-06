@@ -1,10 +1,10 @@
 package dev.baitursinov.caravan.ledger.transaction.entity;
 
 import dev.baitursinov.caravan.event.Event;
+import dev.baitursinov.caravan.event.NoPayload;
 import dev.baitursinov.caravan.event.sourcing.applying.ApplyEvent;
 import dev.baitursinov.caravan.ledger.account.value.AccountId;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionAbortionDetails;
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionCompletionDetails;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionDefinition;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionLeg;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionStatus;
@@ -38,7 +38,7 @@ final class TransactionEventApplier {
 
   @ApplyEvent(COMPLETED)
   static void applyTransactionCompleted(Transaction transaction,
-                                        Event<TransactionCompletionDetails> event) {
+                                        Event<NoPayload> event) {
     transaction.status = TransactionStatus.COMPLETED;
   }
 
