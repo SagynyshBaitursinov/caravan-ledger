@@ -29,8 +29,13 @@ public class AccountService {
   }
 
   @RetryOnConcurrentModification
-  public boolean reserve(AccountId accountId, Transaction transaction) {
+  public boolean clear(AccountId accountId, Transaction transaction) {
     var account = get(accountId);
+
+    if (account.isOverdraftAllowed()) {
+      return true;
+    }
+
     account.reserve(transaction);
     accountRepository.save(account);
     return account.hasReservedTransaction(transaction.id());

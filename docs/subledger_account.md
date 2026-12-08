@@ -29,10 +29,11 @@ opened ─► balance-reserved ─► transaction-settled
 
 - One settlement per `Transaction` per `Account`.
 - `reserve` and `settle` reject a leg in another currency (`CurrencyMismatchException`).
-- `reserve` rejects a `DEBIT` above `availableBalance` unless `overdraftAllowed` (`reservation-rejected`).
+- `reserve` rejects a `DEBIT` above `availableBalance` (`reservation-rejected`).
+- `reserve` fails if `overdraftAllowed`.
 - `reserve` accepts a `DEBIT` only.
 - `rollback` accepts a `DEBIT` only.
-- `settle` of a `DEBIT` requires a reservation.
+- `settle` of a `DEBIT` requires a reservation unless `overdraftAllowed`.
 - `settle` and `rollback` are mutually exclusive per `Transaction`.
 
 ## Guarantees

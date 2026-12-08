@@ -30,7 +30,7 @@ started ─► completed
 
 | Event       | Handler                       | Step                                                                       |
 |-------------|-------------------------------|----------------------------------------------------------------------------|
-| `started`   | `TransactionStartedHandler`   | Clearing: `reserve` every debit, then `complete`. Any rejection → `abort`. |
+| `started`   | `TransactionStartedHandler`   | Clearing: `clear` every debit, then `complete`. Any rejection → `abort`.   |
 | `completed` | `TransactionCompletedHandler` | Settlement: `settle` every leg.                                            |
 | `aborted`   | `TransactionAbortedHandler`   | Clearing: `rollback` every debit, reserved or not.                         |
 

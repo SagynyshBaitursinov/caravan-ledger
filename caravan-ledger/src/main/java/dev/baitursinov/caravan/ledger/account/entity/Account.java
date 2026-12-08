@@ -67,10 +67,16 @@ public class Account extends EventSourcedEntity {
 
   public void reserve(Transaction transaction) {
     TransactionLeg leg = legFor(transaction);
+
     if (leg.direction() != DEBIT) {
       throw new IllegalArgumentException(
           "Only a DEBIT can be reserved, %s has a %s leg on %s"
               .formatted(transaction, leg.direction(), this));
+    }
+
+    if (isOverdraftAllowed()) {
+      throw new IllegalStateException(
+          "%s allows overdraft, no reservation is needed for %s".formatted(this, transaction));
     }
 
     if (hasReservedTransaction(transaction.id())
@@ -82,7 +88,7 @@ public class Account extends EventSourcedEntity {
 
     validateCurrency(leg);
 
-    if (availableBalance().isLessThan(leg.amount()) && !isOverdraftAllowed()) {
+    if (availableBalance().isLessThan(leg.amount())) {
       recordEvent(
           RESERVATION_REJECTED,
           new ReservationRejected(transaction.id(), INSUFFICIENT_BALANCE));
@@ -108,14 +114,18 @@ public class Account extends EventSourcedEntity {
     TransactionLeg leg = legFor(transaction);
 
     var transactionId = transaction.id();
+
     if (hasSettledTransaction(transactionId)) {
       return;
     }
+
     if (hasRolledBackTransaction(transactionId)) {
       throw new IllegalStateException(
           "%s is rolled back on %s".formatted(transaction, this));
     }
-    if (leg.direction() == DEBIT && !balanceReservations.containsKey(transactionId)) {
+    if (leg.direction() == DEBIT
+        && !isOverdraftAllowed()
+        && !balanceReservations.containsKey(transactionId)) {
       throw new IllegalStateException(
           "%s is not reserved on %s".formatted(transaction, this));
     }

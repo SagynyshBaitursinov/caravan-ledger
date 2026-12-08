@@ -63,6 +63,25 @@ class TransactionClearingServiceTest {
   }
 
   @Test
+  void overdraftAccountClearsWithoutReservation() {
+    var overdraft = Account.open(true);
+    var overdraftTransaction = Transaction.start(
+        ZonedDateTime.now(),
+        List.of(
+            TransactionLeg.of(overdraft.id(), DEBIT, FIVE),
+            TransactionLeg.of(AccountId.random(), CREDIT, FIVE)));
+    when(transactionRepository.findBy(overdraftTransaction.id().value())).thenReturn(Optional.of(overdraftTransaction));
+    when(accountRepository.findBy(overdraft.id().value())).thenReturn(Optional.of(overdraft));
+
+    service.clear(overdraftTransaction.id());
+
+    verify(accountRepository, never()).save(any());
+    assertThat(overdraft.hasReservedTransaction(overdraftTransaction.id())).isFalse();
+    assertThat(overdraft.version()).isEqualTo(1);
+    assertThat(overdraftTransaction.isCompleted()).isTrue();
+  }
+
+  @Test
   void accountNotVisibleYetFailsClearingWithoutAborting() {
     when(transactionRepository.findBy(transaction.id().value())).thenReturn(Optional.of(transaction));
 

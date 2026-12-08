@@ -43,7 +43,6 @@ class TransactionSettlementServiceTest {
         List.of(
             TransactionLeg.of(from.id(), DEBIT, FIVE),
             TransactionLeg.of(to.id(), CREDIT, FIVE)));
-    from.reserve(transaction);
     transaction.complete();
     // The previous delivery saved the debit leg and failed before the credit leg
     from.settle(transaction);

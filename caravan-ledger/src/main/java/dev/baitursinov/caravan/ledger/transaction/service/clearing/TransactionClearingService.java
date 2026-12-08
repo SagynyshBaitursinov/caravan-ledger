@@ -21,8 +21,8 @@ public class TransactionClearingService {
     }
 
     for (TransactionLeg leg : transaction.debitLegs()) {
-      boolean isReserved = accountService.reserve(leg.accountId(), transaction);
-      if (!isReserved) {
+      boolean isCleared = accountService.clear(leg.accountId(), transaction);
+      if (!isCleared) {
         transactionService.abort(
             transaction,
             "accountId=%s rejected reservation of balance".formatted(leg.accountId()));
