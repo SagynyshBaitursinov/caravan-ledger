@@ -1,11 +1,11 @@
 package dev.baitursinov.caravan.ledger.transaction.service.settlement;
 
-import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.event.Event;
 import dev.baitursinov.caravan.event.EventType;
 import dev.baitursinov.caravan.event.NoPayload;
 import dev.baitursinov.caravan.event.consumer.handler.EventHandler;
+import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import org.springframework.stereotype.Component;
 
 import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.COMPLETED;
@@ -13,7 +13,7 @@ import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEvent
 @Component
 public class TransactionCompletedHandler implements EventHandler<NoPayload> {
 
-  private static final EventType INTERESTED_EVENT_TYPE = new EventType(Transaction.ENTITY_NAME, COMPLETED);
+  private static final EventType TRANSACTION_COMPLETED = new EventType(Transaction.ENTITY_NAME, COMPLETED);
 
   private final TransactionSettlementService transactionSettlementService;
 
@@ -28,7 +28,7 @@ public class TransactionCompletedHandler implements EventHandler<NoPayload> {
 
   @Override
   public boolean isOfInterest(Event<NoPayload> event) {
-    return INTERESTED_EVENT_TYPE.equals(event.eventType());
+    return TRANSACTION_COMPLETED.equals(event.eventType());
   }
 
   @Override

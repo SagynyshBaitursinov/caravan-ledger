@@ -39,8 +39,9 @@ class TransactionTest {
     assertThat(transaction.status()).isEqualTo(TransactionStatus.PENDING);
     assertThat(transaction.startTimestamp()).isEqualTo(startTimestamp);
     assertThat(transaction.legs()).containsExactlyElementsOf(legs);
-    legs.forEach(leg -> assertThat(transaction.legFor(leg.accountId())).contains(leg));
-    assertThat(transaction.legFor(AccountId.random())).isEmpty();
+    legs.forEach(leg -> assertThat(transaction.legFor(leg.accountId())).isEqualTo(leg));
+    assertThatThrownBy(() -> transaction.legFor(AccountId.random()))
+        .isInstanceOf(IllegalArgumentException.class);
     assertThat(transaction.version()).isEqualTo(1);
   }
 

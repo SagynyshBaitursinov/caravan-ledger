@@ -1,11 +1,11 @@
 package dev.baitursinov.caravan.ledger.transaction.service.clearing;
 
-import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionAbortionDetails;
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.event.Event;
 import dev.baitursinov.caravan.event.EventType;
 import dev.baitursinov.caravan.event.consumer.handler.EventHandler;
+import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionAbortionDetails;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +15,7 @@ import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEvent
 @RequiredArgsConstructor
 public class TransactionAbortedHandler implements EventHandler<TransactionAbortionDetails> {
 
-  private static final EventType INTERESTED_EVENT_TYPE = new EventType(Transaction.ENTITY_NAME, ABORTED);
+  private static final EventType TRANSACTION_ABORTED = new EventType(Transaction.ENTITY_NAME, ABORTED);
 
   private final TransactionClearingService transactionClearingService;
 
@@ -26,7 +26,7 @@ public class TransactionAbortedHandler implements EventHandler<TransactionAborti
 
   @Override
   public boolean isOfInterest(Event<TransactionAbortionDetails> event) {
-    return INTERESTED_EVENT_TYPE.equals(event.eventType());
+    return TRANSACTION_ABORTED.equals(event.eventType());
   }
 
   @Override

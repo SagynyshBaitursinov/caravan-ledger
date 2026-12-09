@@ -16,7 +16,6 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 import static dev.baitursinov.caravan.ledger.common.value.Direction.CREDIT;
 import static dev.baitursinov.caravan.ledger.common.value.Direction.DEBIT;
@@ -120,8 +119,13 @@ public class Transaction extends EventSourcedEntity {
         .toList();
   }
 
-  public Optional<TransactionLeg> legFor(AccountId accountId) {
-    return Optional.ofNullable(legsByAccountId.get(accountId));
+  public TransactionLeg legFor(AccountId accountId) {
+    var leg = legsByAccountId.get(accountId);
+    if (leg == null) {
+      throw new IllegalArgumentException(
+          "%s has no leg for accountId=%s".formatted(this, accountId));
+    }
+    return leg;
   }
 
   public TransactionId id() {

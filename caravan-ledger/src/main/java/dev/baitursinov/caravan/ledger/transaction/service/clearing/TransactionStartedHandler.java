@@ -1,11 +1,11 @@
 package dev.baitursinov.caravan.ledger.transaction.service.clearing;
 
-import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionDefinition;
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.event.Event;
 import dev.baitursinov.caravan.event.EventType;
 import dev.baitursinov.caravan.event.consumer.handler.EventHandler;
+import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionDefinition;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import org.springframework.stereotype.Component;
 
 import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEventsConfiguration.STARTED;
@@ -13,7 +13,7 @@ import static dev.baitursinov.caravan.ledger.transaction.entity.TransactionEvent
 @Component
 public class TransactionStartedHandler implements EventHandler<TransactionDefinition> {
 
-  private static final EventType INTERESTED_EVENT_TYPE = new EventType(Transaction.ENTITY_NAME, STARTED);
+  private static final EventType TRANSACTION_STARTED = new EventType(Transaction.ENTITY_NAME, STARTED);
 
   private final TransactionClearingService transactionClearingService;
 
@@ -28,7 +28,7 @@ public class TransactionStartedHandler implements EventHandler<TransactionDefini
 
   @Override
   public boolean isOfInterest(Event<TransactionDefinition> event) {
-    return INTERESTED_EVENT_TYPE.equals(event.eventType());
+    return TRANSACTION_STARTED.equals(event.eventType());
   }
 
   @Override

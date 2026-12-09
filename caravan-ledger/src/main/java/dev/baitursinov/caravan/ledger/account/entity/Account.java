@@ -66,7 +66,7 @@ public class Account extends EventSourcedEntity {
   }
 
   public void reserve(Transaction transaction) {
-    TransactionLeg leg = legFor(transaction);
+    TransactionLeg leg = transaction.legFor(id);
 
     if (leg.direction() != DEBIT) {
       throw new IllegalArgumentException(
@@ -111,7 +111,7 @@ public class Account extends EventSourcedEntity {
   }
 
   public void settle(Transaction transaction) {
-    TransactionLeg leg = legFor(transaction);
+    TransactionLeg leg = transaction.legFor(id);
 
     var transactionId = transaction.id();
 
@@ -142,7 +142,7 @@ public class Account extends EventSourcedEntity {
   }
 
   public void rollback(Transaction transaction) {
-    TransactionLeg leg = legFor(transaction);
+    TransactionLeg leg = transaction.legFor(id);
     if (leg.direction() != DEBIT) {
       throw new IllegalArgumentException(
           "Only a debit can be rolled back, %s has a %s leg on %s"
@@ -195,12 +195,6 @@ public class Account extends EventSourcedEntity {
 
   public boolean hasRejectedTransaction(TransactionId transactionId) {
     return this.rejectedTransactions.contains(transactionId);
-  }
-
-  private TransactionLeg legFor(Transaction transaction) {
-    return transaction.legFor(id)
-        .orElseThrow(() -> new IllegalArgumentException(
-            "%s has no leg for %s".formatted(transaction, this)));
   }
 
   public AccountId id() {

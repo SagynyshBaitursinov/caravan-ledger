@@ -36,7 +36,8 @@ public class TransactionClearingService {
   public void rollback(TransactionId transactionId) {
     var transaction = transactionService.get(transactionId);
 
-    // Every debit is rolled back, even those never reserved, so a reserve command replaying can no longer succeed.
+    // Every debit is rolled back, even those never reserved,
+    // so a reserve command replaying can no longer succeed.
     // Credits reserve nothing, so there is nothing to release
     for (TransactionLeg leg : transaction.debitLegs()) {
       accountService.rollback(leg.accountId(), transaction);
