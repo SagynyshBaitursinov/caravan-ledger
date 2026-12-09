@@ -107,7 +107,7 @@ class TransactionControllerTest extends AbstractSpringBootTest {
   }
 
   @Test
-  void transfersInParallelWithoutFundsAreAllAbortedAndRolledBack() throws Exception {
+  void transfersInParallelWithoutFundsAreAllAbortedAndRejected() throws Exception {
     int transferCount = 20;
     var from = openAccount("GBP", false);
     var receivers = IntStream.range(0, transferCount)
@@ -127,7 +127,7 @@ class TransactionControllerTest extends AbstractSpringBootTest {
     transactionIds.forEach(transactionId -> awaitEventually(() -> {
       assertThat(getTransaction(transactionId).status()).isEqualTo(TransactionStatus.ABORTED);
       assertThat(accountRepository.findBy(from).orElseThrow()
-          .hasRolledBackTransaction(TransactionId.of(transactionId))).isTrue();
+          .hasRejectedTransaction(TransactionId.of(transactionId))).isTrue();
     }));
     assertThat(getAccount(from).balance()).isEqualTo(Money.parse("GBP 0"));
     assertThat(getAccount(from).availableBalance()).isEqualTo(Money.parse("GBP 0"));

@@ -85,7 +85,9 @@ abstract class AbstractTransactionTest extends AbstractSpringBootTest {
     debitAccountIds(transaction).forEach(accountId ->
         awaitEventually(() ->
             assertThat(accountRepository.findBy(accountId.value()))
-                .hasValueSatisfying(account -> assertThat(account.hasRolledBackTransaction(transactionId)).isTrue())));
+                .hasValueSatisfying(account -> assertThat(account.isOverdraftAllowed()
+                    || account.hasRejectedTransaction(transactionId)
+                    || account.hasRolledBackTransaction(transactionId)).isTrue())));
     return transaction;
   }
 

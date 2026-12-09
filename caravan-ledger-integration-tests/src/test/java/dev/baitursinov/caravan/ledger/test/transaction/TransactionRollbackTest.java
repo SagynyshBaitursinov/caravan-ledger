@@ -25,7 +25,7 @@ class TransactionRollbackTest extends AbstractTransactionTest {
   }
 
   @Test
-  void debitAccountsNeverReservedAreMarkedRolledBackToo() {
+  void rejectedDebitIsNotRolledBack() {
     var from = openFundedAccount(FIVE);
     var to = openAccount(false);
     long toVersionBefore = reload(to).version();
@@ -33,10 +33,10 @@ class TransactionRollbackTest extends AbstractTransactionTest {
     var transactionId = initiateTransfer(from, to, TEN);
     awaitRolledBack(transactionId);
 
-    // the debit leg fails to be reserved, yet it is marked so that a replayed reservation is ignored
+    // the rejection already makes a replayed reservation ignored
     assertThat(reload(from).hasReservedTransaction(transactionId)).isFalse();
     assertThat(reload(from).hasRejectedTransaction(transactionId)).isTrue();
-    assertThat(reload(from).hasRolledBackTransaction(transactionId)).isTrue();
+    assertThat(reload(from).hasRolledBackTransaction(transactionId)).isFalse();
     // the credit leg reserves nothing, so nothing is released on its account
     assertThat(reload(to).hasRolledBackTransaction(transactionId)).isFalse();
     assertThat(reload(to).version()).isEqualTo(toVersionBefore);
@@ -81,7 +81,7 @@ class TransactionRollbackTest extends AbstractTransactionTest {
 
     var lateFromAccount = reload(from);
     long versionBeforeLateReservation = lateFromAccount.version();
-    lateFromAccount.reserve(transaction);
+    lateFromAccount.clear(transaction);
 
     assertThat(lateFromAccount.version()).isEqualTo(versionBeforeLateReservation);
     assertThat(lateFromAccount.hasReservedTransaction(transactionId)).isFalse();

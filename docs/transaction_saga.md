@@ -41,6 +41,6 @@ started ─► completed
 
 - Events are delivered at least once, in any order.
 - Every handler is idempotent and safe to retry.
-- When a late `reserve` is requested on an `Account`, and if `Account` is aware that transaction is rolled back,
-  `reserve` won't succeed.
+- When a late `clear` is requested on an `Account`, and if `Account` is aware that transaction is rolled back,
+  `clear` won't succeed.
 - Between `started` and `settle` of the last leg, debited funds are visible as reserved, never disappeared from DB.

@@ -75,7 +75,6 @@ class TransactionClearingServiceTest {
 
     service.clear(overdraftTransaction.id());
 
-    verify(accountRepository, never()).save(any());
     assertThat(overdraft.hasReservedTransaction(overdraftTransaction.id())).isFalse();
     assertThat(overdraft.version()).isEqualTo(1);
     assertThat(overdraftTransaction.isCompleted()).isTrue();

@@ -65,18 +65,13 @@ public class Account extends EventSourcedEntity {
     return account;
   }
 
-  public void reserve(Transaction transaction) {
+  public void clear(Transaction transaction) {
     TransactionLeg leg = transaction.legFor(id);
 
     if (leg.direction() != DEBIT) {
       throw new IllegalArgumentException(
-          "Only a DEBIT can be reserved, %s has a %s leg on %s"
+          "Only a DEBIT can be cleared, %s has a %s leg on %s"
               .formatted(transaction, leg.direction(), this));
-    }
-
-    if (isOverdraftAllowed()) {
-      throw new IllegalStateException(
-          "%s allows overdraft, no reservation is needed for %s".formatted(this, transaction));
     }
 
     if (hasReservedTransaction(transaction.id())
@@ -88,16 +83,23 @@ public class Account extends EventSourcedEntity {
 
     validateCurrency(leg);
 
+    if (isOverdraftAllowed()) {
+      return;
+    }
+
+    reserveBalance(transaction, leg);
+  }
+
+  private void reserveBalance(Transaction transaction, TransactionLeg leg) {
     if (availableBalance().isLessThan(leg.amount())) {
       recordEvent(
           RESERVATION_REJECTED,
           new ReservationRejected(transaction.id(), INSUFFICIENT_BALANCE));
-      return;
+    } else {
+      recordEvent(
+          BALANCE_RESERVED,
+          new ReservationDetails(transaction.id(), leg.amount()));
     }
-
-    recordEvent(
-        BALANCE_RESERVED,
-        new ReservationDetails(transaction.id(), leg.amount()));
   }
 
   public void validateCurrency(TransactionLeg leg) {
@@ -150,12 +152,15 @@ public class Account extends EventSourcedEntity {
     }
 
     var transactionId = transaction.id();
-    if (hasRolledBackTransaction(transactionId)) {
+    if (hasRolledBackTransaction(transactionId) || hasRejectedTransaction(transactionId)) {
       return;
     }
     if (hasSettledTransaction(transactionId)) {
       throw new IllegalStateException(
           "%s is already settled on %s".formatted(transaction, this));
+    }
+    if (isOverdraftAllowed()) {
+      return;
     }
 
     recordEvent(
@@ -191,6 +196,10 @@ public class Account extends EventSourcedEntity {
 
   public boolean hasReservedTransaction(TransactionId transactionId) {
     return this.balanceReservations.containsKey(transactionId);
+  }
+
+  public boolean isCleared(TransactionId transactionId) {
+    return isOverdraftAllowed() || hasReservedTransaction(transactionId);
   }
 
   public boolean hasRejectedTransaction(TransactionId transactionId) {

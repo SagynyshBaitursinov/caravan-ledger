@@ -7,8 +7,9 @@
 ```
 opened ─► balance-reserved ─► transaction-settled
       │                   └─► transaction-rolled-back
-      ├─► reservation-rejected ─► transaction-rolled-back
-      └─► transaction-settled (credit)
+      ├─► reservation-rejected
+      ├─► transaction-rolled-back (even if not reserved, to prevent reservation due to duplicate processing)
+      └─► transaction-settled (without reservation for credit, or debit if overdraftAllowed)
 ```
 
 - `opened`: fixes `currency` and possibility of overdrafts (`overdraftAllowed`).
@@ -28,11 +29,13 @@ opened ─► balance-reserved ─► transaction-settled
 ## Rules
 
 - One settlement per `Transaction` per `Account`.
-- `reserve` and `settle` reject a leg in another currency (`CurrencyMismatchException`).
-- `reserve` rejects a `DEBIT` above `availableBalance` (`reservation-rejected`).
-- `reserve` fails if `overdraftAllowed`.
-- `reserve` accepts a `DEBIT` only.
+- `clear` and `settle` reject a leg in another currency (`CurrencyMismatchException`).
+- `clear` rejects a `DEBIT` above `availableBalance` (`reservation-rejected`).
+- `clear` records nothing if `overdraftAllowed`.
+- `clear` accepts a `DEBIT` only.
 - `rollback` accepts a `DEBIT` only.
+- `rollback` of a rejected `DEBIT` records nothing.
+- `rollback` records nothing if `overdraftAllowed`.
 - `settle` of a `DEBIT` requires a reservation unless `overdraftAllowed`.
 - `settle` and `rollback` are mutually exclusive per `Transaction`.
 
@@ -42,12 +45,12 @@ Commands arrive at least once, in any order.
 
 - One `Account` cannot be modified in parallel due to the framework constraints. No lost updates are possible.
 - Changes happening to single Account and events published on those are single unit of consistency.
-- `reserve`, `settle`, `rollback` are idempotent per `TransactionId`.
+- `clear`, `settle`, `rollback` are idempotent per `TransactionId`.
 - `balanceReservations`, `rejectedTransactions`, `settledTransactions` and `rolledBackTransactions` are the dedup
   markers.
 - A rejection is saved like a reservation, so a rejection decided on a stale `Account` fails to be saved and is
   decided again.
-- `rollback` is accepted before `reserve`. The marker makes a late `reserve` a no-op, so funds of an aborted
+- `rollback` is accepted before `clear`. The marker makes a late `clear` a no-op, so funds of an aborted
   `Transaction` are never reserved.
 
 ## Boundaries
