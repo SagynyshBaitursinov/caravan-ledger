@@ -148,24 +148,45 @@ class TransactionControllerTest extends AbstractSpringBootTest {
   }
 
   @Test
-  void transferToUnknownAccountIsRejected() {
+  void transferToUnknownAccountIsAborted() {
     var from = openAccount("USD", true);
 
     var result = startTransaction(transfer("USD", from, "unknown", "1"));
 
-    assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
-    assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("does not exist");
+    assertThat(result).hasStatus(HttpStatus.CREATED);
+    var transactionId = read(result, StartTransactionResponse.class).transactionId();
+    awaitEventually(() -> assertThat(getTransaction(transactionId).status()).isEqualTo(TransactionStatus.ABORTED));
+    assertThat(getTransaction(transactionId).abortedReason()).isEqualTo("accountId=unknown does not exist");
+    assertThat(getAccount(from).balance()).isEqualTo(Money.parse("USD 0"));
   }
 
   @Test
-  void transferInOtherCurrencyThanAccountIsRejected() {
-    var from = openAccount("USD", true);
+  void transferFromUnknownAccountIsAborted() {
+    var to = openAccount("USD", false);
+
+    var transactionId = read(
+        startTransaction(transfer("USD", "unknown", to, "1")),
+        StartTransactionResponse.class).transactionId();
+
+    awaitEventually(() -> assertThat(getTransaction(transactionId).status()).isEqualTo(TransactionStatus.ABORTED));
+    assertThat(getTransaction(transactionId).abortedReason()).isEqualTo("accountId=unknown does not exist");
+    assertThat(getAccount(to).balance()).isEqualTo(Money.parse("USD 0"));
+  }
+
+  @Test
+  void transferInOtherCurrencyThanAccountIsAborted() {
+    var from = openAccount("USD", false);
     var to = openAccount("EUR", false);
 
-    var result = startTransaction(transfer("USD", from, to, "1"));
+    var transactionId = read(
+        startTransaction(transfer("USD", from, to, "1")),
+        StartTransactionResponse.class).transactionId();
 
-    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-    assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("Currencies differ");
+    awaitEventually(() -> assertThat(getTransaction(transactionId).status()).isEqualTo(TransactionStatus.ABORTED));
+    assertThat(getTransaction(transactionId).abortedReason())
+        .isEqualTo("accountId=%s currency does not match".formatted(to));
+    awaitEventually(() -> assertThat(accountRepository.findBy(from).orElseThrow()
+        .hasRolledBackTransaction(TransactionId.of(transactionId))).isTrue());
   }
 
   @Test

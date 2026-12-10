@@ -1,8 +1,8 @@
 package dev.baitursinov.caravan.ledger.transaction.entity;
 
-import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.event.sourcing.EventSourcedRepository;
 import dev.baitursinov.caravan.event.sourcing.EventSourcingRepositoryContext;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import org.springframework.stereotype.Repository;
 
 @Repository

@@ -81,7 +81,7 @@ class TransactionRollbackTest extends AbstractTransactionTest {
 
     var lateFromAccount = reload(from);
     long versionBeforeLateReservation = lateFromAccount.version();
-    lateFromAccount.clear(transaction);
+    lateFromAccount.reserve(transaction);
 
     assertThat(lateFromAccount.version()).isEqualTo(versionBeforeLateReservation);
     assertThat(lateFromAccount.hasReservedTransaction(transactionId)).isFalse();

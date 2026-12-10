@@ -43,7 +43,7 @@ class AccountTest {
     noOverdraft.settle(transaction(noOverdraft, CREDIT, TEN));
     var transaction = transaction(noOverdraft, DEBIT, TEN);
 
-    noOverdraft.clear(transaction);
+    noOverdraft.reserve(transaction);
 
     assertThat(noOverdraft.balance()).isEqualTo(TEN);
     assertThat(noOverdraft.version()).isEqualTo(3);
@@ -52,31 +52,20 @@ class AccountTest {
   }
 
   @Test
-  void clearingOnOverdraftAccountRecordsNothing() {
+  void reservingOnOverdraftAccountIsRejected() {
     var transaction = transaction(DEBIT, TEN);
 
-    account.clear(transaction);
-
+    assertThatThrownBy(() -> account.reserve(transaction))
+        .isInstanceOf(IllegalStateException.class);
     assertThat(account.version()).isEqualTo(1);
-    assertThat(account.hasReservedTransaction(transaction.id())).isFalse();
-    assertThat(account.isCleared(transaction.id())).isTrue();
   }
 
   @Test
-  void clearingCreditIsRejected() {
+  void reservingCreditIsRejected() {
     var transaction = transaction(CREDIT, TEN);
 
-    assertThatThrownBy(() -> account.clear(transaction))
+    assertThatThrownBy(() -> account.reserve(transaction))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThat(account.version()).isEqualTo(1);
-  }
-
-  @Test
-  void validatingCurrencyRecordsNothing() {
-    for (Direction direction : Direction.values()) {
-      account.validateCurrency(TransactionLeg.of(account.id(), direction, TEN));
-    }
-
     assertThat(account.version()).isEqualTo(1);
   }
 
@@ -150,7 +139,7 @@ class AccountTest {
             TransactionLeg.of(otherAccountId, CREDIT, TEN),
             TransactionLeg.of(AccountId.random(), DEBIT, TEN)));
 
-    assertThatThrownBy(() -> account.clear(transaction))
+    assertThatThrownBy(() -> account.reserve(transaction))
         .isInstanceOf(IllegalArgumentException.class);
     assertThat(account.version()).isEqualTo(1);
   }
@@ -167,10 +156,7 @@ class AccountTest {
   void rejectsAmountInOtherCurrencyWithoutChangingState() {
     for (Direction direction : Direction.values()) {
       var transaction = transaction(direction, Money.of(EUR, 10));
-      var leg = transaction.legFor(account.id());
 
-      assertThatThrownBy(() -> account.validateCurrency(leg))
-          .isInstanceOf(CurrencyMismatchException.class);
       assertThatThrownBy(() -> account.settle(transaction))
           .isInstanceOf(CurrencyMismatchException.class);
 
@@ -187,7 +173,7 @@ class AccountTest {
     noOverdraft.settle(transaction(noOverdraft, CREDIT, TEN));
     var transaction = transaction(noOverdraft, DEBIT, Money.of(EUR, 10));
 
-    assertThatThrownBy(() -> noOverdraft.clear(transaction))
+    assertThatThrownBy(() -> noOverdraft.reserve(transaction))
         .isInstanceOf(CurrencyMismatchException.class);
 
     assertThat(noOverdraft.hasReservedTransaction(transaction.id())).isFalse();
@@ -207,7 +193,7 @@ class AccountTest {
     eurAccount.settle(transaction(eurAccount, CREDIT, eurTen));
 
     assertThat(eurAccount.balance()).isEqualTo(eurTen);
-    assertThatThrownBy(() -> eurAccount.validateCurrency(TransactionLeg.of(eurAccount.id(), CREDIT, TEN)))
+    assertThatThrownBy(() -> eurAccount.settle(transaction(eurAccount, CREDIT, TEN)))
         .isInstanceOf(CurrencyMismatchException.class);
   }
 
@@ -217,7 +203,7 @@ class AccountTest {
     noOverdraft.settle(transaction(noOverdraft, CREDIT, FIVE));
 
     Transaction failingTransaction = transaction(noOverdraft, DEBIT, TEN);
-    noOverdraft.clear(failingTransaction);
+    noOverdraft.reserve(failingTransaction);
 
     assertThat(noOverdraft.hasRejectedTransaction(failingTransaction.id())).isTrue();
     assertThat(noOverdraft.balance()).isEqualTo(FIVE);
@@ -230,11 +216,11 @@ class AccountTest {
   void rejectedReservationIsNotDecidedAgain() {
     var noOverdraft = Account.open(false);
     var transaction = transaction(noOverdraft, DEBIT, TEN);
-    noOverdraft.clear(transaction);
+    noOverdraft.reserve(transaction);
 
     // funds arriving later do not turn a recorded rejection into a reservation
     noOverdraft.settle(transaction(noOverdraft, CREDIT, TEN));
-    noOverdraft.clear(transaction);
+    noOverdraft.reserve(transaction);
 
     assertThat(noOverdraft.hasRejectedTransaction(transaction.id())).isTrue();
     assertThat(noOverdraft.hasReservedTransaction(transaction.id())).isFalse();
@@ -246,10 +232,10 @@ class AccountTest {
     var noOverdraft = Account.open(false);
     noOverdraft.settle(transaction(noOverdraft, CREDIT, TEN));
     var reserved = transaction(noOverdraft, DEBIT, TEN);
-    noOverdraft.clear(reserved);
+    noOverdraft.reserve(reserved);
     long versionAfterReservation = noOverdraft.version();
 
-    noOverdraft.clear(reserved);
+    noOverdraft.reserve(reserved);
 
     assertThat(noOverdraft.hasReservedTransaction(reserved.id())).isTrue();
     assertThat(noOverdraft.hasRejectedTransaction(reserved.id())).isFalse();
@@ -262,7 +248,7 @@ class AccountTest {
     noOverdraft.settle(transaction(noOverdraft, CREDIT, TEN));
 
     var debit = transaction(noOverdraft, DEBIT, TEN);
-    noOverdraft.clear(debit);
+    noOverdraft.reserve(debit);
     noOverdraft.settle(debit);
 
     assertThat(noOverdraft.balance()).isEqualTo(Money.zero(DEFAULT_CURRENCY));
@@ -272,14 +258,14 @@ class AccountTest {
   void reservedDebitsReduceAvailableBalance() {
     var noOverdraft = Account.open(false);
     noOverdraft.settle(transaction(noOverdraft, CREDIT, TEN));
-    noOverdraft.clear(transaction(noOverdraft, DEBIT, FIVE));
+    noOverdraft.reserve(transaction(noOverdraft, DEBIT, FIVE));
 
     assertThat(noOverdraft.balance()).isEqualTo(TEN);
     assertThat(noOverdraft.availableBalance()).isEqualTo(FIVE);
     var rejected = transaction(noOverdraft, DEBIT, TEN);
-    noOverdraft.clear(rejected);
+    noOverdraft.reserve(rejected);
     assertThat(noOverdraft.hasRejectedTransaction(rejected.id())).isTrue();
-    noOverdraft.clear(transaction(noOverdraft, DEBIT, FIVE));
+    noOverdraft.reserve(transaction(noOverdraft, DEBIT, FIVE));
     assertThat(noOverdraft.availableBalance()).isEqualTo(Money.zero(DEFAULT_CURRENCY));
   }
 
@@ -289,7 +275,7 @@ class AccountTest {
     noOverdraft.settle(transaction(noOverdraft, CREDIT, TEN));
 
     var debit = transaction(noOverdraft, DEBIT, FIVE);
-    noOverdraft.clear(debit);
+    noOverdraft.reserve(debit);
     noOverdraft.settle(debit);
 
     assertThat(noOverdraft.balance()).isEqualTo(FIVE);
@@ -301,7 +287,7 @@ class AccountTest {
     var noOverdraft = Account.open(false);
     noOverdraft.settle(transaction(noOverdraft, CREDIT, TEN));
     var debit = transaction(noOverdraft, DEBIT, TEN);
-    noOverdraft.clear(debit);
+    noOverdraft.reserve(debit);
 
     noOverdraft.rollback(debit);
     noOverdraft.rollback(debit);
@@ -311,7 +297,7 @@ class AccountTest {
     assertThat(noOverdraft.hasReservedTransaction(debit.id())).isFalse();
     assertThat(noOverdraft.hasRolledBackTransaction(debit.id())).isTrue();
     assertThat(noOverdraft.version()).isEqualTo(4);
-    noOverdraft.clear(transaction(noOverdraft, DEBIT, TEN));
+    noOverdraft.reserve(transaction(noOverdraft, DEBIT, TEN));
   }
 
   @Test
@@ -320,7 +306,7 @@ class AccountTest {
     var transaction = transaction(noOverdraft, DEBIT, TEN);
 
     noOverdraft.rollback(transaction);
-    noOverdraft.clear(transaction);
+    noOverdraft.reserve(transaction);
 
     assertThat(noOverdraft.version()).isEqualTo(2);
     assertThat(noOverdraft.hasReservedTransaction(transaction.id())).isFalse();
@@ -333,7 +319,7 @@ class AccountTest {
   void rollingBackRejectedTransactionRecordsNothing() {
     var noOverdraft = Account.open(false);
     var transaction = transaction(noOverdraft, DEBIT, TEN);
-    noOverdraft.clear(transaction);
+    noOverdraft.reserve(transaction);
 
     noOverdraft.rollback(transaction);
 

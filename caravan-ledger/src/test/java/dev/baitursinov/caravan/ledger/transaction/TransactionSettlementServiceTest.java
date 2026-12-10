@@ -31,7 +31,7 @@ class TransactionSettlementServiceTest {
   private final AccountRepository accountRepository = mock(AccountRepository.class);
   private final AccountService accountService = new AccountService(accountRepository);
   private final TransactionSettlementService service = new TransactionSettlementService(
-      new TransactionService(transactionRepository, accountService),
+      new TransactionService(transactionRepository),
       accountService);
 
   @Test

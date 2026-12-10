@@ -4,7 +4,7 @@ import dev.baitursinov.caravan.ledger.account.entity.Account;
 import dev.baitursinov.caravan.ledger.account.entity.AccountRepository;
 import dev.baitursinov.caravan.ledger.account.exception.AccountNotFoundException;
 import dev.baitursinov.caravan.ledger.account.service.AccountService;
-import dev.baitursinov.caravan.ledger.account.value.AccountId;
+import dev.baitursinov.caravan.ledger.account.value.AccountOpeningDetails;
 import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import dev.baitursinov.caravan.ledger.transaction.entity.TransactionRepository;
 import dev.baitursinov.caravan.ledger.transaction.service.TransactionService;
@@ -22,6 +22,7 @@ import static dev.baitursinov.caravan.ledger.common.value.Direction.CREDIT;
 import static dev.baitursinov.caravan.ledger.common.value.Direction.DEBIT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.joda.money.CurrencyUnit.EUR;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -37,19 +38,22 @@ class TransactionClearingServiceTest {
   private final AccountRepository accountRepository = mock(AccountRepository.class);
   private final AccountService accountService = new AccountService(accountRepository);
   private final TransactionClearingService service = new TransactionClearingService(
-      new TransactionService(transactionRepository, accountService),
+      new TransactionService(transactionRepository),
       accountService);
 
   private final Account from = Account.open(false);
+  private final Account to = Account.open(false);
   private final Transaction transaction = Transaction.start(
       ZonedDateTime.now(),
       List.of(
           TransactionLeg.of(from.id(), DEBIT, FIVE),
-          TransactionLeg.of(AccountId.random(), CREDIT, FIVE)));
+          TransactionLeg.of(to.id(), CREDIT, FIVE)));
 
   @Test
   void rejectionIsSavedOnAccountBeforeAborting() {
     when(transactionRepository.findBy(transaction.id().value())).thenReturn(Optional.of(transaction));
+    givenOpened(from);
+    givenOpened(to);
     when(accountRepository.findBy(from.id().value())).thenReturn(Optional.of(from));
 
     service.clear(transaction.id());
@@ -63,26 +67,56 @@ class TransactionClearingServiceTest {
   }
 
   @Test
-  void overdraftAccountClearsWithoutReservation() {
+  void overdraftAccountIsNotLoadedForClearing() {
     var overdraft = Account.open(true);
     var overdraftTransaction = Transaction.start(
         ZonedDateTime.now(),
         List.of(
             TransactionLeg.of(overdraft.id(), DEBIT, FIVE),
-            TransactionLeg.of(AccountId.random(), CREDIT, FIVE)));
+            TransactionLeg.of(to.id(), CREDIT, FIVE)));
     when(transactionRepository.findBy(overdraftTransaction.id().value())).thenReturn(Optional.of(overdraftTransaction));
-    when(accountRepository.findBy(overdraft.id().value())).thenReturn(Optional.of(overdraft));
+    givenOpened(overdraft);
+    givenOpened(to);
 
     service.clear(overdraftTransaction.id());
 
-    assertThat(overdraft.hasReservedTransaction(overdraftTransaction.id())).isFalse();
-    assertThat(overdraft.version()).isEqualTo(1);
+    verify(accountRepository, never()).findBy(overdraft.id().value());
+    verify(accountRepository, never()).save(any());
     assertThat(overdraftTransaction.isCompleted()).isTrue();
+  }
+
+  @Test
+  void missingAccountAbortsBeforeAnyDebitIsCleared() {
+    when(transactionRepository.findBy(transaction.id().value())).thenReturn(Optional.of(transaction));
+    givenOpened(from);
+
+    service.clear(transaction.id());
+
+    verify(accountRepository, never()).save(any());
+    assertThat(transaction.isAborted()).isTrue();
+    assertThat(transaction.abortedReason()).isEqualTo("accountId=%s does not exist".formatted(to.id()));
+  }
+
+  @Test
+  void accountInOtherCurrencyAbortsBeforeAnyDebitIsCleared() {
+    when(transactionRepository.findBy(transaction.id().value())).thenReturn(Optional.of(transaction));
+    givenOpened(from);
+    when(accountRepository.findOpeningDetails(to.id()))
+        .thenReturn(Optional.of(new AccountOpeningDetails(false, EUR)));
+
+    service.clear(transaction.id());
+
+    verify(accountRepository, never()).save(any());
+    assertThat(transaction.isAborted()).isTrue();
+    assertThat(transaction.abortedReason())
+        .isEqualTo("accountId=%s currency does not match".formatted(to.id()));
   }
 
   @Test
   void accountNotVisibleYetFailsClearingWithoutAborting() {
     when(transactionRepository.findBy(transaction.id().value())).thenReturn(Optional.of(transaction));
+    givenOpened(from);
+    givenOpened(to);
 
     assertThatThrownBy(() -> service.clear(transaction.id()))
         .isInstanceOf(AccountNotFoundException.class);
@@ -93,8 +127,24 @@ class TransactionClearingServiceTest {
   @Test
   void accountNotVisibleYetFailsRollback() {
     when(transactionRepository.findBy(transaction.id().value())).thenReturn(Optional.of(transaction));
+    when(accountRepository.exists(from.id().value())).thenReturn(true);
 
     assertThatThrownBy(() -> service.rollback(transaction.id()))
         .isInstanceOf(AccountNotFoundException.class);
+  }
+
+  @Test
+  void missingAccountIsSkippedOnRollback() {
+    when(transactionRepository.findBy(transaction.id().value())).thenReturn(Optional.of(transaction));
+    when(accountRepository.exists(from.id().value())).thenReturn(false);
+
+    service.rollback(transaction.id());
+
+    verify(accountRepository, never()).save(any());
+  }
+
+  private void givenOpened(Account account) {
+    when(accountRepository.findOpeningDetails(account.id()))
+        .thenReturn(Optional.of(new AccountOpeningDetails(account.isOverdraftAllowed(), account.getCurrencyUnit())));
   }
 }

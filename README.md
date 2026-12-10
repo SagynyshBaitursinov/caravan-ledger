@@ -34,12 +34,12 @@ sequenceDiagram
     participant A as Accounts
     C ->> T: start
     T -->> H: started
-    H ->> A: clear each debit
-    alt all debits cleared
+    H ->> A: reserve balance for each debit
+    alt all debit balances reserved
         H ->> T: complete
         T -->> H: completed
         H ->> A: settle each leg
-    else any debit rejected
+    else any debit balance reservation rejected
         H ->> T: abort
         T -->> H: aborted
         H ->> A: rollback each debit

@@ -4,11 +4,14 @@ import dev.baitursinov.caravan.ledger.account.entity.Account;
 import dev.baitursinov.caravan.ledger.account.entity.AccountRepository;
 import dev.baitursinov.caravan.ledger.account.exception.AccountNotFoundException;
 import dev.baitursinov.caravan.ledger.account.value.AccountId;
+import dev.baitursinov.caravan.ledger.account.value.AccountOpeningDetails;
 import dev.baitursinov.caravan.ledger.common.RetryOnConcurrentModification;
 import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import lombok.RequiredArgsConstructor;
 import org.joda.money.CurrencyUnit;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +24,10 @@ public class AccountService {
         .orElseThrow(() -> new AccountNotFoundException(accountId));
   }
 
+  public Optional<AccountOpeningDetails> findOpeningDetails(AccountId accountId) {
+    return accountRepository.findOpeningDetails(accountId);
+  }
+
   public Account open(boolean overdraftAllowed,
                       CurrencyUnit currency) {
     var account = Account.open(overdraftAllowed, currency);
@@ -29,11 +36,11 @@ public class AccountService {
   }
 
   @RetryOnConcurrentModification
-  public boolean clear(AccountId accountId, Transaction transaction) {
+  public boolean reserveBalance(AccountId accountId, Transaction transaction) {
     var account = get(accountId);
-    account.clear(transaction);
+    account.reserve(transaction);
     accountRepository.save(account);
-    return account.isCleared(transaction.id());
+    return account.hasReservedTransaction(transaction.id());
   }
 
   @RetryOnConcurrentModification
@@ -45,7 +52,12 @@ public class AccountService {
 
   @RetryOnConcurrentModification
   public void rollback(AccountId accountId, Transaction transaction) {
-    var account = get(accountId);
+    var found = accountRepository.findBy(accountId.value());
+    // repository.exists is read-consistent, in case found is empty due to eventual consistency
+    if (found.isEmpty() && !accountRepository.exists(accountId.value())) {
+      return;
+    }
+    var account = found.orElseThrow(() -> new AccountNotFoundException(accountId));
     account.rollback(transaction);
     accountRepository.save(account);
   }

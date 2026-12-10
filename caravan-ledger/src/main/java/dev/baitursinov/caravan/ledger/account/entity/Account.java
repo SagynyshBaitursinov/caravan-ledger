@@ -65,13 +65,18 @@ public class Account extends EventSourcedEntity {
     return account;
   }
 
-  public void clear(Transaction transaction) {
+  public void reserve(Transaction transaction) {
     TransactionLeg leg = transaction.legFor(id);
 
     if (leg.direction() != DEBIT) {
       throw new IllegalArgumentException(
-          "Only a DEBIT can be cleared, %s has a %s leg on %s"
+          "Only a DEBIT can be reserved, %s has a %s leg on %s"
               .formatted(transaction, leg.direction(), this));
+    }
+
+    if (isOverdraftAllowed()) {
+      throw new IllegalStateException(
+          "%s allows overdraft, no reservation is needed for %s".formatted(this, transaction));
     }
 
     if (hasReservedTransaction(transaction.id())
@@ -83,14 +88,6 @@ public class Account extends EventSourcedEntity {
 
     validateCurrency(leg);
 
-    if (isOverdraftAllowed()) {
-      return;
-    }
-
-    reserveBalance(transaction, leg);
-  }
-
-  private void reserveBalance(Transaction transaction, TransactionLeg leg) {
     if (availableBalance().isLessThan(leg.amount())) {
       recordEvent(
           RESERVATION_REJECTED,
@@ -102,7 +99,7 @@ public class Account extends EventSourcedEntity {
     }
   }
 
-  public void validateCurrency(TransactionLeg leg) {
+  private void validateCurrency(TransactionLeg leg) {
     if (!leg.amount().getCurrencyUnit().equals(this.getCurrencyUnit())) {
       throw new CurrencyMismatchException(this.getCurrencyUnit(), leg.amount().getCurrencyUnit());
     }
@@ -196,10 +193,6 @@ public class Account extends EventSourcedEntity {
 
   public boolean hasReservedTransaction(TransactionId transactionId) {
     return this.balanceReservations.containsKey(transactionId);
-  }
-
-  public boolean isCleared(TransactionId transactionId) {
-    return isOverdraftAllowed() || hasReservedTransaction(transactionId);
   }
 
   public boolean hasRejectedTransaction(TransactionId transactionId) {
