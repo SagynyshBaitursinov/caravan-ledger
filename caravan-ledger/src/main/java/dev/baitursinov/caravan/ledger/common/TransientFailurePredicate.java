@@ -6,10 +6,15 @@ import org.springframework.resilience.retry.MethodRetryPredicate;
 
 import java.lang.reflect.Method;
 
-public class ConcurrentModificationPredicate implements MethodRetryPredicate {
+public class TransientFailurePredicate implements MethodRetryPredicate {
 
   @Override
   public boolean shouldRetry(Method method, Throwable throwable) {
+    return isConcurrentModification(throwable)
+        || throwable instanceof EntityNotYetVisibleException;
+  }
+
+  private static boolean isConcurrentModification(Throwable throwable) {
     return throwable instanceof EventSourcedRepositoryException
         && throwable.getCause() instanceof DuplicateEventProductionException;
   }

@@ -1,6 +1,7 @@
 package dev.baitursinov.caravan.ledger.api;
 
 import dev.baitursinov.caravan.ledger.account.exception.AccountNotFoundException;
+import dev.baitursinov.caravan.ledger.common.EntityNotYetVisibleException;
 import dev.baitursinov.caravan.ledger.common.InvalidInputException;
 import dev.baitursinov.caravan.ledger.transaction.exception.TransactionNotFoundException;
 import org.joda.money.IllegalCurrencyException;
@@ -14,6 +15,7 @@ import java.util.stream.Collectors;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -43,5 +45,10 @@ public class ApiExceptionHandler {
   @ExceptionHandler({AccountNotFoundException.class, TransactionNotFoundException.class})
   public ProblemDetail handleNotFound(RuntimeException exception) {
     return ProblemDetail.forStatusAndDetail(NOT_FOUND, exception.getMessage());
+  }
+
+  @ExceptionHandler(EntityNotYetVisibleException.class)
+  public ProblemDetail handleNotYetVisible(EntityNotYetVisibleException exception) {
+    return ProblemDetail.forStatusAndDetail(SERVICE_UNAVAILABLE, exception.getMessage());
   }
 }

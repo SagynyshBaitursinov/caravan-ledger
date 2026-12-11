@@ -2,9 +2,9 @@ package dev.baitursinov.caravan.ledger.transaction;
 
 import dev.baitursinov.caravan.ledger.account.entity.Account;
 import dev.baitursinov.caravan.ledger.account.entity.AccountRepository;
-import dev.baitursinov.caravan.ledger.account.exception.AccountNotFoundException;
 import dev.baitursinov.caravan.ledger.account.service.AccountService;
 import dev.baitursinov.caravan.ledger.account.value.AccountOpeningDetails;
+import dev.baitursinov.caravan.ledger.common.EntityNotYetVisibleException;
 import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import dev.baitursinov.caravan.ledger.transaction.entity.TransactionRepository;
 import dev.baitursinov.caravan.ledger.transaction.service.TransactionService;
@@ -117,9 +117,10 @@ class TransactionClearingServiceTest {
     when(transactionRepository.findBy(transaction.id().value())).thenReturn(Optional.of(transaction));
     givenOpened(from);
     givenOpened(to);
+    when(accountRepository.exists(from.id().value())).thenReturn(true);
 
     assertThatThrownBy(() -> service.clear(transaction.id()))
-        .isInstanceOf(AccountNotFoundException.class);
+        .isInstanceOf(EntityNotYetVisibleException.class);
     assertThat(transaction.isAborted()).isFalse();
     verify(transactionRepository, never()).save(any());
   }
@@ -130,7 +131,7 @@ class TransactionClearingServiceTest {
     when(accountRepository.exists(from.id().value())).thenReturn(true);
 
     assertThatThrownBy(() -> service.rollback(transaction.id()))
-        .isInstanceOf(AccountNotFoundException.class);
+        .isInstanceOf(EntityNotYetVisibleException.class);
   }
 
   @Test

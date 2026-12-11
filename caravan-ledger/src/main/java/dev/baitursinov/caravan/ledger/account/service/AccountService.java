@@ -5,7 +5,7 @@ import dev.baitursinov.caravan.ledger.account.entity.AccountRepository;
 import dev.baitursinov.caravan.ledger.account.exception.AccountNotFoundException;
 import dev.baitursinov.caravan.ledger.account.value.AccountId;
 import dev.baitursinov.caravan.ledger.account.value.AccountOpeningDetails;
-import dev.baitursinov.caravan.ledger.common.RetryOnConcurrentModification;
+import dev.baitursinov.caravan.ledger.common.RetryOnTransientFailure;
 import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import lombok.RequiredArgsConstructor;
 import org.joda.money.CurrencyUnit;
@@ -13,14 +13,17 @@ import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
+import static dev.baitursinov.caravan.ledger.common.EventSourcedRepositories.find;
+
 @Service
 @RequiredArgsConstructor
 public class AccountService {
 
   private final AccountRepository accountRepository;
 
+  @RetryOnTransientFailure
   public Account get(AccountId accountId) {
-    return accountRepository.findBy(accountId.value())
+    return find(accountRepository, accountId.value())
         .orElseThrow(() -> new AccountNotFoundException(accountId));
   }
 
@@ -35,7 +38,7 @@ public class AccountService {
     return account;
   }
 
-  @RetryOnConcurrentModification
+  @RetryOnTransientFailure
   public boolean reserveBalance(AccountId accountId, Transaction transaction) {
     var account = get(accountId);
     account.reserve(transaction);
@@ -43,22 +46,18 @@ public class AccountService {
     return account.hasReservedTransaction(transaction.id());
   }
 
-  @RetryOnConcurrentModification
+  @RetryOnTransientFailure
   public void settle(AccountId accountId, Transaction transaction) {
     var account = get(accountId);
     account.settle(transaction);
     accountRepository.save(account);
   }
 
-  @RetryOnConcurrentModification
+  @RetryOnTransientFailure
   public void rollback(AccountId accountId, Transaction transaction) {
-    var found = accountRepository.findBy(accountId.value());
-    // repository.exists is read-consistent, in case found is empty due to eventual consistency
-    if (found.isEmpty() && !accountRepository.exists(accountId.value())) {
-      return;
-    }
-    var account = found.orElseThrow(() -> new AccountNotFoundException(accountId));
-    account.rollback(transaction);
-    accountRepository.save(account);
+    find(accountRepository, accountId.value()).ifPresent(account -> {
+      account.rollback(transaction);
+      accountRepository.save(account);
+    });
   }
 }

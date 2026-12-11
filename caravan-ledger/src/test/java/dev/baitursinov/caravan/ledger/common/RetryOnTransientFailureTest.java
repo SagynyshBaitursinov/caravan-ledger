@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class RetryOnConcurrentModificationTest {
+class RetryOnTransientFailureTest {
 
   private static final EventSourcedRepositoryException CONFLICT = new EventSourcedRepositoryException(
       "Cannot modify one entity in parallel",
@@ -48,7 +48,18 @@ class RetryOnConcurrentModificationTest {
       throw CONFLICT;
     })).isSameAs(CONFLICT);
 
-    assertThat(attempts).hasValue(11);
+    assertThat(attempts).hasValue(5);
+  }
+
+  @Test
+  void retriesUntilTheEntityIsVisible() {
+    operation.run(() -> {
+      if (attempts.incrementAndGet() < 3) {
+        throw new EntityNotYetVisibleException("Account", "id");
+      }
+    });
+
+    assertThat(attempts).hasValue(3);
   }
 
   @Test
@@ -87,7 +98,7 @@ class RetryOnConcurrentModificationTest {
 
   static class Operation {
 
-    @RetryOnConcurrentModification
+    @RetryOnTransientFailure
     public void run(Runnable body) {
       body.run();
     }
