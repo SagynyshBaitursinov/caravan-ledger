@@ -11,6 +11,9 @@ caravan:
       event-store:
         dynamo-db:
           table-name: ${app.name}_events
+      snapshot-store:
+        dynamo-db:
+          table-name: ${app.name}_snapshots
     consuming:
       sqs:
         queue-name-prefix: ${app.name}

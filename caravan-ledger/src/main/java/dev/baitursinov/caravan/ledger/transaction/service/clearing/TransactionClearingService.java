@@ -48,9 +48,7 @@ public class TransactionClearingService {
       boolean hasReservedBalance
           = accountService.reserveBalance(leg.accountId(), transaction);
       if (!hasReservedBalance) {
-        transactionService.abort(
-            transaction,
-            "accountId=%s rejected reservation of balance".formatted(leg.accountId()));
+        transactionService.abort(transaction, "accountId=%s rejected reservation of balance".formatted(leg.accountId()));
         return;
       }
     }

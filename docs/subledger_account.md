@@ -53,6 +53,11 @@ Commands arrive at least once, in any order.
 - `rollback` is accepted before `reserve`. The marker makes a late `reserve` a no-op, so funds of an aborted
   `Transaction` are never reserved.
 
+## Snapshots
+
+- Taken every 50 events by `AccountSnapshotTaker`, restored from the latest one plus later events.
+- Capture `overdraftAllowed`, `balance`, `balanceReservations` and the dedup markers.
+
 ## Boundaries
 
 - `Account` knows only its own leg. It never reads other accounts.
