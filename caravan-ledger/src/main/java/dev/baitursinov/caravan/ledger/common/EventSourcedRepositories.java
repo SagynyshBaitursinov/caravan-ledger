@@ -1,7 +1,9 @@
 package dev.baitursinov.caravan.ledger.common;
 
+import dev.baitursinov.caravan.event.producer.DuplicateEventProductionException;
 import dev.baitursinov.caravan.event.sourcing.EventSourcedEntity;
 import dev.baitursinov.caravan.event.sourcing.EventSourcedRepository;
+import dev.baitursinov.caravan.event.sourcing.EventSourcedRepositoryException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -19,5 +21,10 @@ public final class EventSourcedRepositories {
       throw new EntityNotYetVisibleException(repository.entityName(), entityId);
     }
     return found;
+  }
+
+  public static boolean isConcurrentModification(Throwable throwable) {
+    return throwable instanceof EventSourcedRepositoryException
+        && throwable.getCause() instanceof DuplicateEventProductionException;
   }
 }

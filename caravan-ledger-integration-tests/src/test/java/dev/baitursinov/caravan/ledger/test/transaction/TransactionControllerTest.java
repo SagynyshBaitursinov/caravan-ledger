@@ -20,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 
@@ -59,6 +60,50 @@ class TransactionControllerTest extends AbstractSpringBootTest {
     assertThat(transaction.legs()).containsExactlyInAnyOrder(
         TransactionLeg.of(AccountId.of(from), DEBIT, amount),
         TransactionLeg.of(AccountId.of(to), CREDIT, amount));
+  }
+
+  @Test
+  void repeatedStartWithSameLegsMovesMoneyOnce() {
+    var from = openAccount("EUR", true);
+    var to = openAccount("EUR", false);
+    var transactionId = UUID.randomUUID().toString();
+    var body = transfer("EUR", from, to, "7.00");
+
+    var first = startTransaction(transactionId, body);
+    var second = startTransaction(transactionId, body);
+
+    assertThat(first).hasStatus(HttpStatus.CREATED);
+    assertThat(second).hasStatus(HttpStatus.CREATED);
+    assertThat(read(second, StartTransactionResponse.class).transactionId()).isEqualTo(transactionId);
+    assertThat(second).headers().hasValue("Location", "/transactions/" + transactionId);
+
+    awaitEventually(() -> assertThat(getTransaction(transactionId).status()).isEqualTo(TransactionStatus.COMPLETED));
+    assertThat(startTransaction(transactionId, body)).hasStatus(HttpStatus.CREATED);
+    awaitEventually(() -> {
+      assertThat(getAccount(from).balance()).isEqualTo(Money.parse("EUR -7.00"));
+      assertThat(getAccount(to).balance()).isEqualTo(Money.parse("EUR 7.00"));
+    });
+  }
+
+  @Test
+  void repeatedStartWithDifferentLegsIsConflict() {
+    var from = openAccount("EUR", true);
+    var to = openAccount("EUR", false);
+    var transactionId = UUID.randomUUID().toString();
+    assertThat(startTransaction(transactionId, transfer("EUR", from, to, "1"))).hasStatus(HttpStatus.CREATED);
+
+    var result = startTransaction(transactionId, transfer("EUR", from, to, "2"));
+
+    assertThat(result).hasStatus(HttpStatus.CONFLICT);
+    assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("already exists");
+  }
+
+  @Test
+  void nonUuidTransactionIdIsRejected() {
+    var result = startTransaction("not-a-uuid", transfer("EUR", "a", "b", "1"));
+
+    assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+    assertThat(result).bodyJson().extractingPath("$.detail").asString().contains("transactionId");
   }
 
   @Test
@@ -286,7 +331,11 @@ class TransactionControllerTest extends AbstractSpringBootTest {
   }
 
   private MvcTestResult startTransaction(String body) {
-    return mvc.post().uri("/transactions")
+    return startTransaction(UUID.randomUUID().toString(), body);
+  }
+
+  private MvcTestResult startTransaction(String transactionId, String body) {
+    return mvc.put().uri("/transactions/{id}", transactionId)
         .contentType(MediaType.APPLICATION_JSON)
         .content(body)
         .exchange();

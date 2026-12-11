@@ -51,7 +51,7 @@ abstract class AbstractTransactionTest extends AbstractSpringBootTest {
   }
 
   protected TransactionId startTransaction(TransactionLeg... legs) {
-    var transaction = Transaction.start(ZonedDateTime.now(), List.of(legs));
+    var transaction = Transaction.start(TransactionId.random(), ZonedDateTime.now(), List.of(legs));
     transactionRepository.save(transaction);
     return transaction.id();
   }

@@ -9,6 +9,7 @@ import dev.baitursinov.caravan.ledger.account.value.AccountSnapshot;
 import dev.baitursinov.caravan.ledger.common.value.Direction;
 import dev.baitursinov.caravan.ledger.test.AbstractSpringBootTest;
 import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionLeg;
 import org.joda.money.Money;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,7 @@ class AccountSnapshotTest extends AbstractSpringBootTest {
   private static Transaction transaction(AccountId accountId, Direction direction, Money amount) {
     Direction opposite = direction == CREDIT ? DEBIT : CREDIT;
     return Transaction.start(
+        TransactionId.random(),
         ZonedDateTime.now(),
         List.of(
             TransactionLeg.of(accountId, direction, amount),

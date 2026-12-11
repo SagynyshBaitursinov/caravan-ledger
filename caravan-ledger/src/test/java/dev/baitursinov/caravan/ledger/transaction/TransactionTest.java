@@ -34,7 +34,7 @@ class TransactionTest {
         leg(AccountId.random(), CREDIT, FIVE),
         leg(AccountId.random(), CREDIT, FIVE));
 
-    var transaction = Transaction.start(startTimestamp, legs);
+    var transaction = Transaction.start(TransactionId.random(), startTimestamp, legs);
 
     assertThat(transaction.status()).isEqualTo(TransactionStatus.PENDING);
     assertThat(transaction.startTimestamp()).isEqualTo(startTimestamp);
@@ -52,7 +52,7 @@ class TransactionTest {
     var credit2 = leg(AccountId.random(), CREDIT, FIVE);
     var debit2 = leg(AccountId.random(), DEBIT, FIVE);
 
-    var transaction = Transaction.start(startTimestamp, List.of(credit1, debit1, credit2, debit2));
+    var transaction = Transaction.start(TransactionId.random(), startTimestamp, List.of(credit1, debit1, credit2, debit2));
 
     assertThat(transaction.debitLegs()).containsExactly(debit1, debit2);
     assertThat(transaction.creditLegs()).containsExactly(credit1, credit2);
@@ -95,20 +95,23 @@ class TransactionTest {
   }
 
   @Test
-  void generatesRandomIdOnStart() {
+  void usesGivenIdOnStart() {
+    var transactionId = TransactionId.random();
     List<TransactionLeg> legs = List.of(
         leg(AccountId.random(), DEBIT, TEN),
         leg(AccountId.random(), CREDIT, TEN));
 
-    assertThat(Transaction.start(startTimestamp, legs).id())
-        .isNotEqualTo(Transaction.start(startTimestamp, legs).id());
+    assertThat(Transaction.start(transactionId, startTimestamp, legs).id())
+        .isEqualTo(transactionId);
   }
 
   @Test
   void rejectsNullStartArguments() {
-    assertThatThrownBy(() -> Transaction.start(null, List.of()))
+    assertThatThrownBy(() -> Transaction.start(null, startTimestamp, List.of()))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> Transaction.start(startTimestamp, null))
+    assertThatThrownBy(() -> Transaction.start(TransactionId.random(), null, List.of()))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> Transaction.start(TransactionId.random(), startTimestamp, null))
         .isInstanceOf(NullPointerException.class);
   }
 
@@ -140,13 +143,13 @@ class TransactionTest {
   }
 
   private Transaction started() {
-    return Transaction.start(startTimestamp, List.of(
+    return Transaction.start(TransactionId.random(), startTimestamp, List.of(
         leg(AccountId.random(), DEBIT, TEN),
         leg(AccountId.random(), CREDIT, TEN)));
   }
 
   private void assertRejected(List<TransactionLeg> legs, String message) {
-    assertThatThrownBy(() -> Transaction.start(startTimestamp, legs))
+    assertThatThrownBy(() -> Transaction.start(TransactionId.random(), startTimestamp, legs))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining(message);
   }
