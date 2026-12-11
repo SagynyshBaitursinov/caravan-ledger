@@ -9,6 +9,7 @@ import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import dev.baitursinov.caravan.ledger.transaction.entity.TransactionRepository;
 import dev.baitursinov.caravan.ledger.transaction.service.TransactionService;
 import dev.baitursinov.caravan.ledger.transaction.service.clearing.TransactionClearingService;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionLeg;
 import org.joda.money.Money;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,7 @@ class TransactionClearingServiceTest {
   private final Account from = Account.open(false);
   private final Account to = Account.open(false);
   private final Transaction transaction = Transaction.start(
+      TransactionId.random(),
       ZonedDateTime.now(),
       List.of(
           TransactionLeg.of(from.id(), DEBIT, FIVE),
@@ -70,6 +72,7 @@ class TransactionClearingServiceTest {
   void overdraftAccountIsNotLoadedForClearing() {
     var overdraft = Account.open(true);
     var overdraftTransaction = Transaction.start(
+        TransactionId.random(),
         ZonedDateTime.now(),
         List.of(
             TransactionLeg.of(overdraft.id(), DEBIT, FIVE),

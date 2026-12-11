@@ -1,8 +1,10 @@
 package dev.baitursinov.caravan.ledger.transaction.service;
 
+import dev.baitursinov.caravan.event.sourcing.EventSourcedRepositoryException;
 import dev.baitursinov.caravan.ledger.common.RetryOnTransientFailure;
 import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import dev.baitursinov.caravan.ledger.transaction.entity.TransactionRepository;
+import dev.baitursinov.caravan.ledger.transaction.exception.TransactionAlreadyExistsException;
 import dev.baitursinov.caravan.ledger.transaction.exception.TransactionNotFoundException;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionLeg;
@@ -13,6 +15,7 @@ import java.time.ZonedDateTime;
 import java.util.List;
 
 import static dev.baitursinov.caravan.ledger.common.EventSourcedRepositories.find;
+import static dev.baitursinov.caravan.ledger.common.EventSourcedRepositories.isConcurrentModification;
 
 @Service
 @RequiredArgsConstructor
@@ -26,10 +29,28 @@ public class TransactionService {
         .orElseThrow(() -> new TransactionNotFoundException(transactionId));
   }
 
-  public Transaction start(List<TransactionLeg> legs) {
-    var transaction = Transaction.start(ZonedDateTime.now(), legs);
-    transactionRepository.save(transaction);
-    return transaction;
+  @RetryOnTransientFailure
+  public Transaction start(TransactionId transactionId, List<TransactionLeg> legs) {
+    var transaction = Transaction.start(transactionId, ZonedDateTime.now(), legs);
+    try {
+      transactionRepository.save(transaction);
+      return transaction;
+    } catch (EventSourcedRepositoryException exception) {
+      if (!isConcurrentModification(exception)) {
+        throw exception;
+      }
+      return existing(transactionId, legs);
+    }
+  }
+
+  private Transaction existing(TransactionId transactionId, List<TransactionLeg> legs) {
+    var existing = find(transactionRepository, transactionId.value())
+        .orElseThrow(() -> new IllegalStateException(
+            "transactionId=%s is saved but does not exist".formatted(transactionId)));
+    if (!existing.legs().equals(legs)) {
+      throw new TransactionAlreadyExistsException(transactionId);
+    }
+    return existing;
   }
 
   public void complete(Transaction transaction) {

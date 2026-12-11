@@ -105,10 +105,11 @@ Location: /accounts/bc31eac7-...
 {"accountId":"bc31eac7-..."}
 ```
 
-Start a `Transaction`. Without overdraft, an account has to be credited before it can be debited:
+Start a `Transaction` under a client-generated UUID. Without overdraft, an account has to be credited before it can be
+debited. Repeating the request with the same id and legs starts it only once, with different legs it fails with `409`:
 
 ```bash
-curl -i -X POST localhost:8080/transactions \
+curl -i -X PUT localhost:8080/transactions/cdb9d5e5-... \
   -H 'Content-Type: application/json' \
   -d '{
         "legs": [

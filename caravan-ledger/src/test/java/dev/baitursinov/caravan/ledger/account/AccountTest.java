@@ -134,6 +134,7 @@ class AccountTest {
   @Test
   void rejectsTransactionWithoutEntryForAccount() {
     var transaction = Transaction.start(
+        TransactionId.random(),
         ZonedDateTime.now(),
         List.of(
             TransactionLeg.of(otherAccountId, CREDIT, TEN),
@@ -331,6 +332,7 @@ class AccountTest {
   @Test
   void rollbackRejectsTransactionWithoutEntryForAccount() {
     var transaction = Transaction.start(
+        TransactionId.random(),
         ZonedDateTime.now(),
         List.of(
             TransactionLeg.of(otherAccountId, CREDIT, TEN),
@@ -390,6 +392,7 @@ class AccountTest {
   private Transaction transaction(Account target, Direction direction, Money amount) {
     Direction opposite = direction == CREDIT ? DEBIT : CREDIT;
     return Transaction.start(
+        TransactionId.random(),
         ZonedDateTime.now(),
         List.of(
             TransactionLeg.of(target.id(), direction, amount),

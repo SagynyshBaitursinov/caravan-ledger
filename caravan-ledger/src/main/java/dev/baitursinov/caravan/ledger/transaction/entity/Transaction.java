@@ -42,14 +42,16 @@ public class Transaction extends EventSourcedEntity {
     this.status = TransactionStatus.PENDING;
   }
 
-  public static Transaction start(ZonedDateTime startTimestamp,
+  public static Transaction start(TransactionId id,
+                                  ZonedDateTime startTimestamp,
                                   List<TransactionLeg> legs) {
+    Objects.requireNonNull(id, "id");
     Objects.requireNonNull(startTimestamp, "startTimestamp");
     Objects.requireNonNull(legs, "legs");
 
     TransactionValidator.validate(legs);
 
-    var transaction = new Transaction(TransactionId.random());
+    var transaction = new Transaction(id);
     transaction.recordEvent(
         STARTED,
         TransactionDefinition.of(startTimestamp, legs));

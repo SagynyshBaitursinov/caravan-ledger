@@ -7,6 +7,7 @@ import dev.baitursinov.caravan.ledger.transaction.entity.Transaction;
 import dev.baitursinov.caravan.ledger.transaction.entity.TransactionRepository;
 import dev.baitursinov.caravan.ledger.transaction.service.TransactionService;
 import dev.baitursinov.caravan.ledger.transaction.service.settlement.TransactionSettlementService;
+import dev.baitursinov.caravan.ledger.transaction.value.TransactionId;
 import dev.baitursinov.caravan.ledger.transaction.value.TransactionLeg;
 import org.joda.money.Money;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ class TransactionSettlementServiceTest {
     var from = Account.open(true);
     var to = Account.open(false);
     var transaction = Transaction.start(
+        TransactionId.random(),
         ZonedDateTime.now(),
         List.of(
             TransactionLeg.of(from.id(), DEBIT, FIVE),
